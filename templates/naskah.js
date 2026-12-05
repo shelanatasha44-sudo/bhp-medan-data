@@ -83,3 +83,32 @@ var KOP = {
 var DIPA = {
   2026: { nomor: "SP DIPA-135.04.2.692042/2026", tanggal: "2025-12-01" }
 };
+
+/* ---------- ACUAN ALUR LAPORAN untuk penyusunan otomatis ----------
+   Diambil dari laporan penyumpahan wali yang dinilai baik (nama orang dan tempat disamarkan).
+   Dipakai saat admin menekan "Rapikan laporan" atau "Susun dari cerita". Ubah teks ini bila
+   gaya laporan kantor berubah. Jangan memasukkan data pribadi asli ke berkas ini (repo publik). */
+var ACUAN_LAPORAN = [
+  "ALUR DAN GAYA LAPORAN ACUAN (contoh nyata yang dinilai baik; nama disamarkan menjadi [Wali], [Anak], [Desa], dan seterusnya).",
+  "",
+  "A. Pendahuluan",
+  "1. Umum: empat sampai lima paragraf yang mengalir dari umum ke khusus: (1) makna perwalian/pengampuan sebagai perlindungan hukum dan alasan anak di bawah umur perlu diwakili wali yang ditetapkan pengadilan demi kepentingan terbaik anak; (2) dasar pengaturan (UU 1/1974, KHI, KUHPerdata) dan peran BHP sebagai Wali Pengawas (toeziende voogd); (3) kewajiban wali menurut Pasal 366, 368, dan 370 KUHPerdata (inventarisasi harta, mengelola dengan iktikad baik, mengangkat sumpah di hadapan Pejabat BHP); (4) paragraf perkara: \"Adapun kegiatan yang dilaksanakan oleh Tim Balai Harta Peninggalan Medan pada tanggal [tanggal] merupakan tindak lanjut atas Penetapan [Pengadilan] Nomor: [nomor] tanggal [tanggal] perihal penetapan [Wali] selaku Wali atas diri [hubungan]nya, [Anak] (lahir di [tempat], [tanggal], saat ini berusia [n] tahun).\" lalu latar khusus perkara bila ada, alasan penetapan diperlukan (belum dewasa menurut Pasal 330 KUHPerdata dan belum menikah), dan rencana tindakan Tim (verifikasi data melalui aparatur desa, penggalian informasi, pengambilan sumpah, penjelasan hak dan kewajiban, pencatatan harta); (5) \"Laporan ini disusun untuk mencatat pelaksanaan tugas pengawasan tersebut di lapangan ...\" ditutup harapan terlindunginya hak anak.",
+  "2. Maksud dan Tujuan: kalimat pengantar \"... memiliki maksud dan tujuan sebagai berikut:\" lalu butir a., b., c. yang disesuaikan dengan perkara (misalnya pendampingan pemulihan aset anak bila ada sengketa), setiap butir diakhiri titik koma dan butir terakhir diakhiri titik.",
+  "3. Ruang Lingkup: a. Penanggung Jawab, b. Tempat Kegiatan (Hari / Tanggal dan daftar tempat 1), 2), 3) dengan alamat lengkap sampai kecamatan dan kabupaten), c. Pegawai yang Ditunjuk.",
+  "4. Dasar: KUHPerdata (pasal terkait), PP 45/2024 tentang PNBP, penetapan pengadilan, DIPA, Surat Tugas.",
+  "",
+  "B. Kegiatan yang Dilaksanakan: ditulis seperti bercerita, runtut menurut waktu, satu butir per kejadian. Contoh urutan:",
+  "- \"Tim mengawali pelaksanaan tugas pada hari Selasa, 4 Agustus 2026, dengan berkoordinasi terlebih dahulu di tingkat pemerintah desa. Langkah ini dilakukan untuk memverifikasi domisili dan data kependudukan sebelum Tim turun langsung menemui Wali.\" (butir pembuka, tanpa jam)",
+  "- \"Pada pukul 10.58 WIB, Tim tiba di Kantor Desa [Desa] dan disambut baik oleh Bapak [Kepala Desa] selaku Kepala Desa. Tim menjelaskan tugas pokok dan fungsi (tupoksi) BHP selaku wali pengawas sebagaimana diatur dalam Pasal 331 dan Pasal 366 KUHPerdata, serta maksud kedatangan Tim untuk menindaklanjuti Penetapan ...\"",
+  "- \"Tim turut menyampaikan bahwa BHP sebelumnya telah mengirimkan Undangan Pengambilan Sumpah Wali secara virtual (Zoompah) pada hari yang sama pukul 10.00 WIB, namun Wali tidak memberikan kabar maupun hadir dalam sesi virtual dimaksud. Sehubungan dengan hal tersebut, Tim berkoordinasi dengan pihak desa untuk mendatangi kediaman Wali secara langsung.\" (butir lanjutan tanpa jam boleh dipakai untuk keterangan dari kejadian sebelumnya)",
+  "- \"Pada pukul 11.24 WIB, didampingi perangkat desa, Tim menuju kediaman keluarga [Anak] guna menggali informasi mengenai ...\"",
+  "- \"Pada pukul 12.00 WIB, Tim tiba di kediaman Wali an. [Wali] dan diterima dengan baik. Tim menjelaskan secara rinci hak, kewajiban, serta tanggung jawab Wali terhadap diri dan harta kekayaan [Anak] sebagaimana diatur dalam KUHPerdata.\"",
+  "- \"Wali menjelaskan kronologis bahwa ...\" (keterangan pihak yang ditemui ditulis sebagai butir tersendiri)",
+  "- \"Pada pukul 13.00 hingga 13.26 WIB, Tim melaksanakan pengambilan sumpah Wali an. [Wali] dan penandatanganan Berita Acara Pengambilan Sumpah Wali Nomor: [nomor] tanggal [tanggal], yang disaksikan oleh 2 (dua) orang saksi, dilanjutkan dengan serah terima berkas dokumen. Setelah seluruh kegiatan selesai dilaksanakan secara tertib, Tim kembali menuju Kantor Balai Harta Peninggalan Medan.\" (butir terakhir ditutup kalimat kembali ke kantor)",
+  "",
+  "C. Hasil yang Dicapai: kalimat \"Berdasarkan serangkaian kegiatan di atas, hasil yang dicapai oleh Tim adalah sebagai berikut:\" lalu butir bernomor yang merangkum kronologi secara berurutan; setiap butir diawali \"Telah dilaksanakan ...\" (koordinasi dengan aparatur, penggalian informasi, pengambilan sumpah dan Berita Acara beserta pencatatan harta atau status harta); butir diakhiri titik koma, butir sebelum terakhir diakhiri \"; dan\", butir terakhir diakhiri titik.",
+  "",
+  "D. Simpulan dan Saran. Simpulan: satu paragraf: kelancaran dan ketertiban tugas, manfaat koordinasi dengan aparatur setempat, hambatan beserta cara Tim mengatasinya (misalnya Wali tidak hadir pada Zoompah sehingga Tim mendatangi kediamannya dan berhasil mengambil sumpah pada hari yang sama), sikap Wali, dan keadaan harta atau perkara terkini. Saran: satu paragraf: tindak lanjut pengawasan yang spesifik untuk perkara (sebut nomor perkara bila ada), koordinasi berkala dengan Wali, dan menjaga koordinasi dengan aparatur desa/kelurahan.",
+  "",
+  "GAYA: bahasa Indonesia baku dan formal; kalimat lengkap dan mengalir; \"Tim\" dan \"Wali\" diawali huruf kapital; \"Wali an. [Nama]\"; jam ditulis \"pukul 10.58 WIB\"; bilangan penting disertai ejaan dalam kurung, misalnya 2 (dua) orang saksi; nomor dokumen ditulis lengkap \"Nomor: ...\"; tidak memakai kata ganti orang pertama; tidak menambah fakta yang tidak ada di data."
+].join("\n");

@@ -162,14 +162,15 @@ textarea.tall { min-height: 170px; }
 .masuk .galat { color: var(--bad); font-size: 13px; min-height: 18px; margin: 6px 0 0; }
 
 /* ---- kertas ---- */
-.paper { background: #fff; width: 210mm; max-width: 100%; margin: 0 auto; padding: 20mm 20mm 25mm 30mm; box-shadow: 0 10px 34px rgba(0,0,0,.4); color: #000; font: 12pt/1.5 Arial, Helvetica, sans-serif; }
-.paper p { margin: 0 0 6pt; text-align: justify; }
+.paper { background: #fff; width: 210mm; max-width: 100%; margin: 0 auto; padding: 20mm 20mm 25mm 30mm; box-shadow: 0 10px 34px rgba(0,0,0,.4); color: #000; font: 12pt/1.72 Arial, Helvetica, sans-serif; }
+.paper p { margin: 0; text-align: justify; }
+.paper table.li td, .paper table.hd td, .paper table.kv td { line-height: 1.72; }
 .paper .ph { color: #c00000; }
 .paper .ctr, .paper .ctr p { text-align: center; }
 .paper .pb { border-top: 2px dashed #b9b2a4; margin: 18mm -20mm 18mm -30mm; height: 0; }
 .paper .cover { text-align: center; min-height: 240mm; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
 .paper table { border-collapse: collapse; }
-.paper table.b td, .paper table.b th { border: 1px solid #000; padding: 3pt 4pt; vertical-align: top; font-size: 9.5pt; text-align: justify; }
+.paper table.b td, .paper table.b th { border: 1px solid #000; padding: 3pt 4pt; vertical-align: top; font-size: 9.5pt; line-height: 1.25; text-align: justify; }
 .paper table.b th { text-align: center !important; vertical-align: middle; }
 .paper table.b, .paper table.li, .paper table.hd, .paper table.kv { table-layout: fixed; }
 .paper table.li, .paper table.hd, .paper table.kv { page-break-inside: avoid; }
@@ -217,7 +218,13 @@ textarea.tall { min-height: 170px; }
   .paper { box-shadow: none; width: auto; padding: 0; }
   .paper .pb { border: 0; margin: 0; break-after: page; }
   .paper tr, .paper table.ttd, .paper table.foto td { break-inside: avoid; }
+  /* cetak persis halaman pratinjau: setiap halaman sudah dipastikan muat A4 */
+  body.cetak-hal .wrap { display: none !important; }
+  body.cetak-hal #cetak { display: block !important; }
+  #cetak .paper { min-height: 0; break-after: page; page-break-after: always; overflow: visible; }
+  #cetak .paper:last-child { break-after: auto; page-break-after: auto; }
 }
+#cetak { display: none; }
 </style>
 </head>
 <body>
@@ -269,6 +276,7 @@ textarea.tall { min-height: 170px; }
   </div>
 </div>
 <div class="mbar" id="mbar"></div>
+<div id="cetak" aria-hidden="true"></div>
 
 <script>document.write('<script src="templates/naskah.js?v=' + Date.now() + '"><\/script><script src="templates/pegawai.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
@@ -543,18 +551,25 @@ function kartuCerita() {
     (bisaSuara() ? "" : '<p class="hint">Dikte suara tidak tersedia di browser ini; gunakan Chrome, atau ikon mikrofon pada keyboard ponsel.</p>') +
     (isAdmin() ? '<p class="hint">Setelah selesai, buka langkah <b>3. Cetak</b> lalu tekan <b>✨ Rapikan laporan</b>.</p>' : "") + "</div>";
 }
+/* Alur dan gaya laporan acuan (templates/naskah.js) disertakan agar susunan otomatis meniru laporan yang baik */
+function acuanAI() { return typeof ACUAN_LAPORAN !== "undefined" && ACUAN_LAPORAN ? "Ikuti alur dan gaya laporan acuan berikut (contoh, bukan data perkara ini):\n\"\"\"\n" + ACUAN_LAPORAN + "\n\"\"\"\n\n" : ""; }
+function pakaiPembukaPenutup(j) {
+  if (typeof j.pembuka === "string" && j.pembuka.trim()) S.ov.krPembuka = j.pembuka.trim();
+  if (typeof j.penutup === "string") S.ov.krPenutup = j.penutup.trim();
+}
 function aiCerita() {
   if (!(S.cerita || "").trim()) { ai.pesan = "Cerita kegiatan masih kosong. Isi di langkah 2."; ai.galat = true; renderForm(); return; }
   jalankanAI("cerita", function () {
     var butir = S.krono.map(function (k, i) { return { i: i, tanggal: k.tgl || "", jam: k.jam, lokasi: k.lokasi, uraian: k.uraian, ada_foto: !!k.foto, keterangan_foto: k.ket }; });
-    return panggilClaude([{ type: "text", text: "Data kegiatan:\n" + JSON.stringify(ringkasData()) +
+    return panggilClaude([{ type: "text", text: acuanAI() + "Data kegiatan:\n" + JSON.stringify(ringkasData()) +
       "\n\nButir kronologi yang sudah ada (sebagian dari foto ber-cap waktu):\n" + JSON.stringify(butir) +
       "\n\nCerita pegawai (bisa hasil dikte suara, bahasa lisan, mungkin tanpa tanda baca):\n\"\"\"\n" + S.cerita + "\n\"\"\"\n\n" +
       "Susun ulang menjadi bagian laporan kegiatan dinas BHP Medan yang runtut dan mengalir, dengan bahasa Indonesia baku dan pilihan kata yang tepat untuk laporan resmi. " +
       "Ubah bahasa lisan menjadi kalimat laporan (misalnya \"jam sepuluh lewat\" menjadi pukul yang tepat bila jelas). Jangan menambah fakta yang tidak ada di cerita, data, atau butir yang ada. " +
       "Kronologi: satu butir per kejadian, urut waktu. Bila sebuah butir sama dengan butir yang sudah ada, pakai indeks i-nya agar fotonya tetap; bila baru, isi i dengan null. " +
-      "Uraian ditulis tanpa menyebut jam (aplikasi menambahkan \"Pada pukul … WIB,\"), diawali kata seperti \"Tim\". Kelompokkan dengan sub-judul bila ada beberapa wali/pengampu atau tempat. " +
-      'Balas dengan JSON: {"kronologi":[{"i":<indeks atau null>,"tgl":"YYYY-MM-DD atau kosong","jam":"HH:MM atau kosong","jam2":"HH:MM atau kosong","lokasi":"...","grup":"sub-judul atau kosong","uraian":"..."}],' +
+      "Uraian ditulis tanpa menyebut jam (aplikasi menambahkan \"Pada pukul … WIB,\"), diawali kata seperti \"Tim\", dan mengalir seperti bercerita mengikuti acuan. Kelompokkan dengan sub-judul bila ada beberapa wali/pengampu atau tempat. " +
+      "Tulis juga kalimat pembuka kronologi (tanpa jam, \"Tim mengawali pelaksanaan tugas pada hari …\") dan kalimat penutup (\"Setelah seluruh kegiatan selesai …, Tim kembali menuju Kantor Balai Harta Peninggalan Medan.\"); kosongkan penutup bila butir terakhir sudah menyebut kembali ke kantor. " +
+      'Balas dengan JSON: {"pembuka":"...","penutup":"...","kronologi":[{"i":<indeks atau null>,"tgl":"YYYY-MM-DD atau kosong","jam":"HH:MM atau kosong","jam2":"HH:MM atau kosong","lokasi":"...","grup":"sub-judul atau kosong","uraian":"..."}],' +
       '"hasil":["butir hasil yang dicapai"],"simpulan":"satu-dua paragraf","saran":"satu paragraf","umum_tambahan":"satu paragraf latar belakang singkat bila cerita memuatnya, atau kosong"}' }]);
   }, function (j) {
     if (!Array.isArray(j.kronologi) || !j.kronologi.length) throw new Error("Kronologi tidak dihasilkan. Lengkapi cerita lalu coba lagi.");
@@ -575,22 +590,28 @@ function aiCerita() {
     if (j.simpulan) S.ov.simpulan = String(j.simpulan);
     if (j.saran) S.ov.saran = String(j.saran);
     if (j.umum_tambahan) { var b = baris(T("umum")), akhir = b.pop(); S.ov.umum = b.concat([String(j.umum_tambahan).replace(/\n+/g, " "), akhir]).join("\n"); }
+    pakaiPembukaPenutup(j);
     return "Laporan disusun dari cerita: " + S.krono.length + " butir kronologi, Hasil, Simpulan, dan Saran. Periksa di pratinjau.";
   });
 }
 
 function aiNaskah() {
   jalankanAI("naskah", function () {
-    var kr = S.krono.filter(function (k) { return k.uraian.trim(); }).map(function (k) { return { tanggal: k.tgl || S.tglKegiatan, jam: k.jam, lokasi: k.lokasi, kelompok: k.grup, uraian: k.uraian }; });
-    return panggilClaude([{ type: "text", text: "Data kegiatan:\n" + JSON.stringify(ringkasData()) + "\n\nKronologi kegiatan:\n" + JSON.stringify(kr) +
-      "\n\nDraf otomatis saat ini (boleh diperbaiki, faktanya jangan diubah):\nHASIL:\n" + AUTO.hasil() + "\nSIMPULAN:\n" + AUTO.simpulan() + "\nSARAN:\n" + AUTO.saran() +
-      "\n\nTulis ulang bagian Hasil yang Dicapai, Simpulan, dan Saran laporan ini berdasarkan kronologi dan data di atas. Hasil berupa butir-butir; Simpulan dan Saran masing-masing satu atau dua paragraf. " +
-      'Balas dengan JSON: {"hasil":["butir 1","butir 2"],"simpulan":"...","saran":"..."}' }]);
+    var kr = []; S.krono.forEach(function (k, i) { if (k.uraian.trim()) kr.push({ i: i, tanggal: k.tgl || S.tglKegiatan, jam: k.jam, jam2: k.jam2, lokasi: k.lokasi, kelompok: k.grup, uraian: k.uraian }); });
+    return panggilClaude([{ type: "text", text: acuanAI() + "Data kegiatan:\n" + JSON.stringify(ringkasData()) + "\n\nKronologi kegiatan:\n" + JSON.stringify(kr) +
+      "\n\nDraf otomatis saat ini (boleh diperbaiki, faktanya jangan diubah):\nPEMBUKA KRONOLOGI:\n" + T("krPembuka") + "\nPENUTUP KRONOLOGI:\n" + T("krPenutup") + "\nHASIL:\n" + T("hasil") + "\nSIMPULAN:\n" + T("simpulan") + "\nSARAN:\n" + T("saran") +
+      "\n\nRapikan laporan ini agar runtut dan mengalir seperti laporan acuan, tanpa mengubah atau menambah fakta. " +
+      "(1) Perbaiki uraian setiap butir kronologi (tetap satu butir per kejadian, tanpa menyebut jam karena aplikasi menambahkan \"Pada pukul … WIB,\"; pakai indeks i yang sama). " +
+      "(2) Tulis kalimat pembuka dan penutup kronologi; kosongkan penutup bila butir terakhir sudah menyebut kembali ke kantor. " +
+      "(3) Tulis ulang Hasil yang Dicapai (butir-butir diawali \"Telah dilaksanakan\" bila sesuai), Simpulan (satu paragraf), dan Saran (satu paragraf). " +
+      'Balas dengan JSON: {"kronologi":[{"i":0,"uraian":"..."}],"pembuka":"...","penutup":"...","hasil":["butir 1","butir 2"],"simpulan":"...","saran":"..."}' }]);
   }, function (j) {
+    if (Array.isArray(j.kronologi)) j.kronologi.forEach(function (x) { var k = x && S.krono[x.i]; if (k && k.uraian.trim() && x.uraian && String(x.uraian).trim()) k.uraian = String(x.uraian).trim(); });
+    pakaiPembukaPenutup(j);
     if (Array.isArray(j.hasil) && j.hasil.length) S.ov.hasil = j.hasil.map(String).join("\n");
     if (j.simpulan) S.ov.simpulan = String(j.simpulan);
     if (j.saran) S.ov.saran = String(j.saran);
-    return "Hasil, Simpulan, dan Saran sudah disusun. Periksa di pratinjau.";
+    return "Kronologi, Hasil, Simpulan, dan Saran sudah dirapikan. Periksa di pratinjau.";
   });
 }
 function aiPosisi() {
@@ -1097,6 +1118,19 @@ function campur() { var a = {}; S.penetapan.forEach(function (p) { a[p.jenis] = 
    PEMBANGKIT TEKS OTOMATIS — setiap bagian bisa ditimpa manual di formulir
    ===================================================================== */
 var AUTO = {
+  krPembuka: function () {
+    var kr = S.krono.filter(function (k) { return k.uraian.trim(); }); if (!kr.length) return "";
+    var t0 = kr[0].tgl || S.tglKegiatan, l0 = (kr[0].lokasi || "").trim(), desa = /(kantor\s+)?(desa|kelurahan|kecamatan|camat|lurah|kepala lingkungan|dusun)/i.exec(l0 + " " + kr[0].uraian);
+    var siapa = S.jenis === "penyumpahan" ? (campur().pengampuan && !campur().perwalian ? "Pengampu" : campur().pengampuan ? "Wali/Pengampu" : "Wali") : "";
+    var awal = "Tim mengawali pelaksanaan tugas pada hari " + (t0 ? hari(t0) + ", " + tgl(t0) : R("[hari, tanggal]"));
+    if (desa && siapa) return awal + ", dengan berkoordinasi terlebih dahulu dengan aparatur pemerintah setempat. Langkah ini dilakukan untuk memverifikasi domisili dan data kependudukan sebelum Tim menemui " + siapa + " secara langsung.";
+    return awal + ", dengan berangkat dari Kantor Balai Harta Peninggalan Medan" + (l0 ? " menuju " + l0 : "") + " sesuai Surat Tugas Nomor: " + ph(S.stNomor, "nomor surat tugas") + ".";
+  },
+  krPenutup: function () {
+    var kr = S.krono.filter(function (k) { return k.uraian.trim(); }); if (!kr.length) return "";
+    if (/kembali (ke|menuju)|tiba (kembali )?di kantor/i.test(kr[kr.length - 1].uraian)) return "";
+    return "Setelah seluruh kegiatan selesai dilaksanakan secara tertib, Tim kembali menuju Kantor Balai Harta Peninggalan Medan.";
+  },
   umum: function () {
     var t = [], j = jenisOf(S.jenis);
     if (S.jenis !== "penyumpahan") {
@@ -1437,6 +1471,10 @@ function renderForm() {
    ===================================================================== */
 /* ---------- Tata letak laporan: paragraf, penomoran, subjudul, dan tabel tersembunyi ---------- */
 var LEBAR = 16; /* lebar teks A4 (21 cm − margin kiri 3 cm − kanan 2 cm) */
+/* Kolom teks tiap tingkat, sama dengan laporan acuan (Word: gantung 0,63 cm):
+   A. huruf 0,64 → teks 1,27 | 1. angka 1,62 → teks 2,25 | a. huruf 2,54 → teks 3,17 | 1) angka 3,17 → teks 3,80
+   Paragraf mengikuti kolom teks subjudulnya, baris pertama menjorok 0,75 cm. */
+var KOL = { A: 1.27, n: 2.25, a: 3.17, i: 3.8 }, GANTUNG = 0.63, JOROK = 0.75;
 /* Hitung kalimat; singkatan dan angka berdesimal tidak dihitung sebagai akhir kalimat */
 function kalimat(html) {
   var t = String(html).replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/gi, " ")
@@ -1456,17 +1494,23 @@ function tbl(kelas, kiri, barisSel, gaya) {
   return '<table class="' + kelas + '" width="' + cmPx(LEBAR) + '" cellpadding="0" cellspacing="0" border="0" style="width:' + LEBAR + "cm;border-collapse:collapse;" + (gaya || "") + '">' + isiK + "</table>";
 }
 /* Paragraf: rata kiri-kanan; indentasi baris pertama hanya bila lebih dari dua kalimat */
-function P(indent, html, extra) {
-  var ind = /text-align:\s*center/.test(extra || "") || kalimat(html) <= 2 ? "" : "text-indent:1.25cm;";
+function P(indent, html, extra, jorok) {
+  var ind = /text-align:\s*center/.test(extra || "") || (jorok === undefined ? kalimat(html) <= 2 : !jorok) ? "" : "text-indent:" + JOROK + "cm;";
   return '<p style="margin-left:' + indent + "cm;text-align:justify;" + ind + (extra || "") + '">' + html + "</p>";
+}
+/* Kumpulan paragraf di bawah satu subjudul: bila hanya satu paragraf pendek (1–2 kalimat) tidak menjorok;
+   selain itu SEMUA paragrafnya menjorok agar seragam. */
+function PP(indent, daftar) {
+  var jorok = !(daftar.length === 1 && kalimat(daftar[0]) <= 2);
+  return daftar.map(function (s) { return P(indent, R(s), "", jorok); }).join("");
 }
 /* Butir bernomor: nomor di kolom tetap, teks menggantung rapi dan rata kiri-kanan */
 function LI(indent, mark, text) {
-  return tbl("li", indent - 0.75, [sel1(mark, 0.75) + sel1(R(text), 0, "text-align:justify")], "margin-bottom:3pt");
+  return tbl("li", indent - GANTUNG, [sel1(mark, GANTUNG) + sel1(R(text), 0, "text-align:justify")], "");
 }
 /* Subjudul bernomor: tebal, rata kiri-kanan, baris lanjutan sejajar teks */
 function Hd(indent, mark, text) {
-  return tbl("hd", indent - 0.75, [sel1("<b>" + mark + "</b>", 0.75) + sel1("<b>" + esc(text) + "</b>", 0, "text-align:justify")], "margin-top:8pt;margin-bottom:3pt");
+  return tbl("hd", indent - GANTUNG, [sel1("<b>" + mark + "</b>", GANTUNG) + sel1("<b>" + esc(text) + "</b>", 0, "text-align:justify")], "margin-top:" + (indent <= KOL.A ? 14 : 8) + "pt");
 }
 /* Isian berpola "Label : isi" sebagai tabel tanpa garis */
 function KV(indent, baris2, lebarLabel) {
@@ -1482,7 +1526,7 @@ function tabelPegawai(kiri) {
     S.tim.map(function (t, i) { return "<tr><td>" + (i + 1) + ".</td><td>" + R(ph(t.nama, "nama")) + "</td><td>" + esc(t.pangkat) + '</td><td style="white-space:nowrap">' + esc(t.nip) + "</td><td>" + esc(t.jabatan) + "</td></tr>"; }).join("") + "</table>";
 }
 function NL(items, mark) {
-  return '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse">' + items.map(function (t, i) { return "<tr>" + sel1(mark(i), 0.7) + sel1(R(t), 0, "text-align:justify") + "</tr>"; }).join("") + "</table>";
+  return '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse">' + items.map(function (t, i) { return "<tr>" + sel1(mark(i), GANTUNG) + sel1(R(t), 0, "text-align:justify") + "</tr>"; }).join("") + "</table>";
 }
 function abc(i) { return String.fromCharCode(97 + i) + "."; }
 var PB = '<div class="pb"></div><br clear="all" style="page-break-before:always;mso-break-type:section-break">';
@@ -1628,8 +1672,8 @@ function buildPaper(word) {
   var peny = S.jenis === "penyumpahan", h = "", ob = objekJudul(), tLap = S.tglLaporan || S.tglSelesai || S.tglKegiatan, d = pecah(tLap);
   var logo = function (w) { return '<img src="' + (word ? "logo.png" : LOGO) + '" width="' + w + '" height="' + Math.round(w * 1.1) + '" alt="Logo">'; };
   var objHtml = ob.length > 1
-    ? '<table align="center" width="' + cmPx(14) + '" cellpadding="0" cellspacing="0" border="0" style="width:14cm;margin:0 auto;border-collapse:collapse;text-align:left">' +
-      ob.map(function (o, i) { return "<tr>" + sel1((i + 1) + ".", 0.7) + sel1(R(o) + (i < ob.length - 1 ? ";" : ""), 0, "text-align:justify") + "</tr>"; }).join("") + "</table>"
+    ? '<table align="center" width="' + cmPx(14) + '" cellpadding="0" cellspacing="0" border="0" style="width:14cm;margin:0 auto;border-collapse:collapse;text-align:left;line-height:' + (ob.length > 3 ? "1.3" : "1.5") + ";" + (ob.length > 5 ? "font-size:11pt;" : "") + '">' +
+      ob.map(function (o, i) { var g = "line-height:" + (ob.length > 3 ? "130%" : "150%") + ";"; return "<tr>" + sel1((i + 1) + ".", GANTUNG, g) + sel1(R(o) + (i < ob.length - 1 ? ";" : ""), 0, "text-align:justify;" + g) + "</tr>"; }).join("") + "</table>"
     : R(ob[0] || "");
   var judulHtml = "<b>" + esc(judul()) + (ob.length ? " BERDASARKAN:" : "") + "</b>";
 
@@ -1643,37 +1687,41 @@ function buildPaper(word) {
   h += '<p class="ctr" style="margin:0"><b>LAPORAN</b></p><p class="ctr" style="margin:0"><b>TENTANG</b></p><p class="ctr" style="margin:0">' + judulHtml + "</p>" + (ob.length > 1 ? '<div style="margin-bottom:14pt">' + objHtml + "</div>" : '<p class="ctr" style="margin-bottom:14pt">' + objHtml + "</p>");
 
   /* A. Pendahuluan */
-  h += Hd(0.75, "A.", "Pendahuluan");
-  h += Hd(1.5, "1.", "Umum") + baris(T("umum")).map(function (s) { return P(1.5, R(s)); }).join("");
-  h += Hd(1.5, "2.", "Maksud dan Tujuan") + P(1.5, "Kegiatan " + R(namaKegiatan()) + " ini memiliki maksud dan tujuan sebagai berikut:") + baris(T("maksud")).map(function (s, i) { return LI(2.25, abc(i), s); }).join("");
-  h += Hd(1.5, "3.", "Ruang Lingkup") + P(1.5, "Ruang lingkup kegiatan " + R(namaKegiatan()) + " ini adalah sebagai berikut:");
+  h += Hd(KOL.A, "A.", "Pendahuluan");
+  h += Hd(KOL.n, "1.", "Umum") + PP(KOL.n, baris(T("umum")));
+  h += Hd(KOL.n, "2.", "Maksud dan Tujuan") + P(KOL.n, "Kegiatan " + R(namaKegiatan()) + " ini memiliki maksud dan tujuan sebagai berikut:") + baris(T("maksud")).map(function (s, i) { return LI(KOL.a, abc(i), s); }).join("");
+  h += Hd(KOL.n, "3.", "Ruang Lingkup") + P(KOL.n, "Ruang lingkup kegiatan " + R(namaKegiatan()) + " ini adalah sebagai berikut:");
   var pj = S.tim[+S.pj] || S.tim[0];
-  h += Hd(2.25, "a.", "Penanggung Jawab") + P(2.25, "Penanggung jawab kegiatan ini adalah " + R(ph(pj.nama, "nama penanggung jawab")) + (pj.nip.trim() ? " (NIP. " + esc(pj.nip.trim()) + ")" : "") + ", " + R(ph(pj.jabatan, "jabatan")) + " pada Balai Harta Peninggalan Medan.");
+  h += Hd(KOL.a, "a.", "Penanggung Jawab") + P(KOL.a, "Penanggung jawab kegiatan ini adalah " + R(ph(pj.nama, "nama penanggung jawab")) + (pj.nip.trim() ? " (NIP. " + esc(pj.nip.trim()) + ")" : "") + ", " + R(ph(pj.jabatan, "jabatan")) + " pada Balai Harta Peninggalan Medan.");
   var tp = tempat();
-  h += Hd(2.25, "b.", "Tempat Kegiatan") + P(2.25, "Kegiatan ini dilaksanakan pada:") +
-    KV(2.25, [["Hari / Tanggal", R(waktuTxt(" / "))],
-      ["Tempat", tp.length === 1 ? R(tp[0]) : tp.length ? NL(tp.map(function (s, i) { return s + (i === tp.length - 1 ? "." : i === tp.length - 2 ? "; dan" : ";"); }), function (i) { return (i + 1) + "."; }) : R("[isi lokasi pada kronologi]")]]);
-  h += Hd(2.25, "c.", "Pegawai yang Ditunjuk") + P(2.25, "Pegawai yang ditunjuk untuk melaksanakan kegiatan berdasarkan Surat Tugas Nomor: " + R(ph(S.stNomor, "nomor surat tugas")) + " tanggal " + R(tgl(S.stTanggal, "tanggal surat tugas")) + ", di antaranya:") +
-    tabelPegawai(2.25);
-  h += Hd(1.5, "4.", "Dasar") + baris(T("dasar")).map(function (s, i) { return LI(2.25, abc(i), s); }).join("");
+  h += Hd(KOL.a, "b.", "Tempat Kegiatan") + P(KOL.a, "Kegiatan ini dilaksanakan pada:") +
+    KV(KOL.a, [["Hari / Tanggal", R(waktuTxt(" / "))],
+      ["Tempat", tp.length === 1 ? R(tp[0]) : tp.length ? NL(tp.map(function (s, i) { return s + (i === tp.length - 1 ? "." : i === tp.length - 2 ? "; dan" : ";"); }), function (i) { return (i + 1) + ")"; }) : R("[isi lokasi pada kronologi]")]]);
+  h += Hd(KOL.a, "c.", "Pegawai yang Ditunjuk") + P(KOL.a, "Pegawai yang ditunjuk untuk melaksanakan kegiatan berdasarkan Surat Tugas Nomor: " + R(ph(S.stNomor, "nomor surat tugas")) + " tanggal " + R(tgl(S.stTanggal, "tanggal surat tugas")) + ", di antaranya:") +
+    tabelPegawai(KOL.A);
+  h += Hd(KOL.n, "4.", "Dasar") + baris(T("dasar")).map(function (s, i) { return LI(KOL.a, abc(i), s); }).join("");
 
   /* B. Kegiatan */
-  h += Hd(0.75, "B.", "Kegiatan yang Dilaksanakan");
+  h += Hd(KOL.A, "B.", "Kegiatan yang Dilaksanakan");
   var kr = gabungDekat(S.krono.filter(function (k) { return k.uraian.trim(); }));
   var lastT = "", lastG = "", nH = 0, mh = multi() && kr.some(function (k) { return k.tgl; });
-  h += kr.length ? kr.map(function (k) {
+  var kolKr = mh ? KOL.n + GANTUNG : KOL.A + GANTUNG, buka = kr.length ? T("krPembuka").trim() : "", tutup = kr.length ? T("krPenutup").trim() : "";
+  h += kr.length ? kr.map(function (k, i) {
     var o = "", w = k.jam ? "Pada pukul " + jam(k.jam) + (k.jam2 && k.jam2 !== k.jam ? " hingga " + jam(k.jam2) : "") + " WIB, " : "", g = (k.grup || "").trim();
-    if (mh && k.tgl && k.tgl !== lastT) { lastT = k.tgl; lastG = ""; nH++; o += Hd(1.5, nH + ".", hari(k.tgl) + ", " + tgl(k.tgl)); }
-    if (g && g !== lastG) o += P(mh ? 1.5 : 0.75, "<b>" + esc(g) + "</b>", "margin-top:6pt");
+    if (mh && k.tgl && k.tgl !== lastT) { lastT = k.tgl; lastG = ""; nH++; o += Hd(KOL.n, nH + ".", hari(k.tgl) + ", " + tgl(k.tgl)); }
+    if (i === 0 && buka) o += LI(kolKr, "-", buka);
+    if (g && g !== lastG) o += P(kolKr - GANTUNG, "<b>" + esc(g) + "</b>", "margin-top:6pt");
     lastG = g;
-    return o + LI(mh ? 2.25 : 1.5, "-", w + k.uraian.trim());
-  }).join("") : P(0.75, R("[isi kronologi kegiatan]"));
+    var u = k.uraian.trim();
+    if (i === kr.length - 1 && tutup) u = u.replace(/\s*$/, "") + (/[.!?]$/.test(u) ? " " : ". ") + tutup;
+    return o + LI(kolKr, "-", w + u);
+  }).join("") : P(KOL.A, R("[isi kronologi kegiatan]"));
 
   /* C. Hasil */
-  h += Hd(0.75, "C.", "Hasil yang Dicapai") + P(0.75, "Berdasarkan serangkaian kegiatan di atas, hasil yang dicapai oleh Tim adalah sebagai berikut:") + baris(T("hasil")).map(function (s, i) { return LI(1.5, (i + 1) + ".", s); }).join("");
+  h += Hd(KOL.A, "C.", "Hasil yang Dicapai") + P(KOL.A, "Berdasarkan serangkaian kegiatan di atas, hasil yang dicapai oleh Tim adalah sebagai berikut:") + baris(T("hasil")).map(function (s, i) { return LI(KOL.A + GANTUNG, (i + 1) + ".", s); }).join("");
   if (peny && S.penetapan.length > 1) {
     var tot = 0;
-    h += P(0.75, "Rekapitulasi hasil pelaksanaan:") + '<table class="b" style="margin-left:.75cm;margin-bottom:8pt;width:' + (LEBAR - 0.75) + 'cm"><colgroup><col style="width:0.8cm"><col style="width:3.3cm"><col style="width:2.6cm"><col><col style="width:1.9cm"><col style="width:3.4cm"></colgroup><tr><th>No.</th><th>Nomor Penetapan</th><th>Wali / Pengampu</th><th>Hasil</th><th>PNBP</th><th>Tindak Lanjut</th></tr>' +
+    h += P(KOL.A, "Rekapitulasi hasil pelaksanaan:", "margin-top:6pt") + '<table class="b" style="margin-left:' + KOL.A + 'cm;margin-top:3pt;margin-bottom:8pt;width:' + (LEBAR - KOL.A) + 'cm"><colgroup><col style="width:0.8cm"><col style="width:3.3cm"><col style="width:2.6cm"><col><col style="width:1.9cm"><col style="width:3.4cm"></colgroup><tr><th>No.</th><th>Nomor Penetapan</th><th>Wali / Pengampu</th><th>Hasil</th><th>PNBP</th><th>Tindak Lanjut</th></tr>' +
       S.penetapan.map(function (p, i) {
         var hs = hasilOf(p.hasil), n = hs.pnbp ? angka(p.pnbp) : 0, al = hs.sub ? alasan(p) : ""; tot += n;
         return "<tr><td>" + (i + 1) + ".</td><td>" + R(ph(p.nomor, "nomor")) + "</td><td>" + R(ph(p.wali, "nama")) + "</td><td>" + esc(hs.singkat) + (al ? ": " + esc(kecil(al)) : "") + '</td><td style="white-space:nowrap">' + (hs.pnbp ? rp(n) : "–") + "</td><td>" + (p.hasil === "jadwal_zoom" ? "Zoompah; bila tidak terlaksana, undangan ke Kantor BHP Medan" : tindakLanjut(p) ? "Zoompah atau undangan ke Kantor BHP Medan" : "–") + "</td></tr>";
@@ -1681,8 +1729,8 @@ function buildPaper(word) {
   }
 
   /* D, E */
-  h += Hd(0.75, "D.", "Simpulan dan Saran") + Hd(1.5, "1.", "Simpulan") + baris(T("simpulan")).map(function (s) { return P(1.5, R(s)); }).join("") + Hd(1.5, "2.", "Saran") + baris(T("saran")).map(function (s) { return P(1.5, R(s)); }).join("");
-  h += Hd(0.75, "E.", "Penutup") + P(0.75, "Demikian laporan pelaksanaan tugas ini dibuat dengan sebenar-benarnya sebagai wujud transparansi dan pertanggungjawaban atas tugas yang telah diamanatkan.");
+  h += Hd(KOL.A, "D.", "Simpulan dan Saran") + Hd(KOL.n, "1.", "Simpulan") + PP(KOL.n, baris(T("simpulan"))) + Hd(KOL.n, "2.", "Saran") + PP(KOL.n, baris(T("saran")));
+  h += Hd(KOL.A, "E.", "Penutup") + P(KOL.A, "Demikian laporan pelaksanaan tugas ini dibuat dengan sebenar-benarnya sebagai wujud transparansi dan pertanggungjawaban atas tugas yang telah diamanatkan.");
 
   /* tanda tangan */
   var nipDari = function (nama) { var q = typeof PEGAWAI !== "undefined" ? PEGAWAI.filter(function (x) { return x.nama === nama; })[0] : null; return q ? q.nip : ""; };
@@ -1721,28 +1769,126 @@ function buildPaper(word) {
 /* Di layar HP, kertas A4 diperkecil agar pas selebar layar */
 /* Pratinjau per halaman: isi #paper (tersembunyi) dipotong per halaman A4 di batas paragraf/tabel */
 var HAL = 0, HALAMAN = [];
+/* ---------- Pembagian halaman: tidak ada yang terpotong ----------
+   Isi dibagi ke halaman A4 (tinggi isi 252 mm). Blok yang tidak muat di sisa halaman:
+   - paragraf dan butir panjang dipecah per kata, lanjutannya pindah ke halaman berikutnya;
+   - tabel dipecah per baris (baris judul tabel diulang);
+   - blok yang tidak boleh dipecah (kop, tanda tangan, judul) dipindah utuh.
+   Judul bagian tidak dibiarkan sendirian di bawah halaman. */
+function tinggiDengan(pp, el, ref) { pp.insertBefore(el, ref); var t = el.offsetHeight; pp.removeChild(el); return t; }
+function potongTeks(wadah) {
+  /* titik potong yang mungkin: setiap spasi dalam teks */
+  var titik = [], w = document.createTreeWalker(wadah, NodeFilter.SHOW_TEXT), n;
+  while ((n = w.nextNode())) { var t = n.nodeValue, re = /\s+/g, m; while ((m = re.exec(t))) if (m.index > 0) titik.push([n, m.index]); }
+  return titik;
+}
+function bagiIsi(wadah, t) {
+  var r1 = document.createRange(), r2 = document.createRange();
+  r1.setStart(wadah, 0); r1.setEnd(t[0], t[1]);
+  r2.setStart(t[0], t[1]); r2.setEnd(wadah, wadah.childNodes.length);
+  return [r1.cloneContents(), r2.cloneContents()];
+}
+/* Pecah el (paragraf atau tabel) agar bagian pertama setinggi <= ruang; hasil [A, B] atau null */
+function belah(pp, el, ruang) {
+  var tag = el.tagName, kelas = el.className || "";
+  if (tag === "TABLE" && !/\b(kop|ttd|hd)\b/.test(kelas) && el.rows.length > 1) {
+    var kepala = el.rows[0].querySelector("th") ? 1 : 0, n = el.rows.length, terbaik = 0;
+    for (var k = kepala + 1; k < n; k++) {
+      var A = el.cloneNode(true); while (A.rows.length > k) A.deleteRow(A.rows.length - 1);
+      if (tinggiDengan(pp, A, el) <= ruang) terbaik = k; else break;
+    }
+    if (terbaik <= kepala) return null;
+    var a = el.cloneNode(true), b = el.cloneNode(true);
+    while (a.rows.length > terbaik) a.deleteRow(a.rows.length - 1);
+    for (var j = terbaik - 1; j >= kepala; j--) b.deleteRow(j);
+    b.style.marginTop = "0";
+    return [a, b];
+  }
+  /* paragraf, atau tabel satu baris (butir bernomor): pecah teks pada sel terakhir */
+  var isiA, wadah = tag === "P" ? el : tag === "TABLE" && el.rows.length === 1 && !/\b(kop|ttd|hd)\b/.test(kelas) ? el.rows[0].cells[el.rows[0].cells.length - 1] : null;
+  if (!wadah || wadah.querySelector("img,table")) return null;
+  var titik = potongTeks(wadah); if (!titik.length) return null;
+  var lo = 0, hi = titik.length - 1, cocok = -1;
+  function buat(i) {
+    var dua = bagiIsi(wadah, titik[i]), A = el.cloneNode(false), B = el.cloneNode(false);
+    if (tag === "P") { A.appendChild(dua[0]); B.appendChild(dua[1]); }
+    else {
+      A = el.cloneNode(true); B = el.cloneNode(true);
+      var cA = A.rows[0].cells, cB = B.rows[0].cells;
+      cA[cA.length - 1].innerHTML = ""; cA[cA.length - 1].appendChild(dua[0]);
+      cB[cB.length - 1].innerHTML = ""; cB[cB.length - 1].appendChild(dua[1]);
+      for (var c = 0; c < cB.length - 1; c++) if (cB[c].textContent.trim()) cB[c].innerHTML = "";
+    }
+    return [A, B];
+  }
+  while (lo <= hi) {
+    var mid = (lo + hi) >> 1, cobA = buat(mid)[0];
+    if (tinggiDengan(pp, cobA, el) <= ruang) { cocok = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  if (cocok < 0) return null;
+  var hasil = buat(cocok);
+  /* baris terakhir bagian pertama tetap rata kiri-kanan; lanjutan tidak menjorok */
+  var sasA = tag === "P" ? hasil[0] : hasil[0].rows[0].cells[hasil[0].rows[0].cells.length - 1];
+  sasA.style.textAlignLast = "justify";
+  if (tag === "P") { hasil[1].style.textIndent = "0"; hasil[1].style.marginTop = "0"; } else hasil[1].style.marginTop = "0";
+  if (!hasil[1].textContent.trim()) return null;
+  return hasil;
+}
 function potongHalaman() {
   var pp = document.getElementById("paper"), uk = document.createElement("div");
-  uk.style.height = "252mm"; pp.appendChild(uk); var batas = uk.offsetHeight; pp.removeChild(uk);
-  var pages = [[]], awal = null;
-  Array.prototype.forEach.call(pp.children, function (el) {
-    if (el.classList.contains("pb")) { pages.push([]); awal = null; return; }
-    if (el.tagName === "BR") return;
-    var atas = el.offsetTop, bawah = atas + el.offsetHeight;
-    if (awal === null) awal = atas;
-    var judul = el.classList.contains("hd") || el.tagName === "P" && el.firstElementChild && el.firstElementChild.tagName === "B" && el.textContent.trim().length < 90 || el.tagName === "P" && /:\s*$/.test(el.textContent) && el.textContent.trim().length < 140;
-    var kini = pages[pages.length - 1], hanyaJudul = kini.length && kini.every(function (x) { return x.judul; });
-    if (bawah - awal > batas && kini.length && !hanyaJudul) {
-      /* judul bagian jangan tertinggal sendirian di bawah halaman */
-      var lalu = pages[pages.length - 1], bawa = [];
-      while (lalu.length > 1 && lalu[lalu.length - 1].judul) bawa.unshift(lalu.pop());
-      pages.push(bawa); awal = bawa.length ? bawa[0].atas : atas;
+  uk.style.height = "250mm"; pp.appendChild(uk); var batas = uk.offsetHeight; pp.removeChild(uk); /* 2 mm cadangan */
+  var BARIS = 3 * 12 * 1.72 * 96 / 72; /* paragraf baru dipecah bila sisa halaman muat paling sedikit tiga baris */
+  var pages = [[]], awal = null, anak = Array.prototype.slice.call(pp.children), i = 0, jaga = 0;
+  function judulKah(el) {
+    return el.classList.contains("hd") || el.classList.contains("tempat") || el.tagName === "P" && el.firstElementChild && el.firstElementChild.tagName === "B" && el.textContent.trim().length < 90 && el.textContent.trim() === el.firstElementChild.textContent.trim() ||
+      el.tagName === "P" && /:\s*$/.test(el.textContent) && el.textContent.trim().length < 160;
+  }
+  function belahKah(el) { return !el.classList.contains("cover") && !el.classList.contains("kop") && !el.classList.contains("ttd") && !el.classList.contains("hd"); }
+  while (i < anak.length && jaga++ < 5000) {
+    var el = anak[i];
+    if (el.classList.contains("pb")) { pages.push([]); awal = null; i++; continue; }
+    if (el.tagName === "BR") { i++; continue; }
+    if (el.classList.contains("cover") && el.offsetHeight > batas) {
+      /* sampul dengan banyak penetapan: rapatkan lalu kecilkan huruf daftar judul sampai muat satu halaman */
+      el.style.lineHeight = "1.3"; el.style.minHeight = "0";
+      var daf = el.querySelector("table") || el;
+      for (var uk2 = 11.5; el.offsetHeight > batas && uk2 >= 7; uk2 -= 0.5) daf.style.fontSize = uk2 + "pt";
+      el.style.minHeight = batas + "px";
     }
-    pages[pages.length - 1].push({ html: el.outerHTML, judul: judul, atas: atas });
-  });
+    var mt = parseFloat(getComputedStyle(el).marginTop) || 0, atas = el.offsetTop, bawah = atas + el.offsetHeight;
+    var kini = pages[pages.length - 1], baru = awal === null;
+    if (baru) awal = atas - mt;
+    var hanyaJudul = kini.length && kini.every(function (x) { return x.judul; });
+    if (bawah - awal > batas) {
+      var ruang = batas - (atas - awal);
+      /* pecah bila sisa ruang cukup, atau bila blok ini sendiri lebih tinggi dari satu halaman */
+      if (belahKah(el) && (ruang >= BARIS || !kini.length || hanyaJudul)) {
+        var dua = belah(pp, el, ruang);
+        if (dua) { pp.replaceChild(dua[1], el); pp.insertBefore(dua[0], dua[1]); anak.splice(i, 1, dua[0], dua[1]); continue; }
+      }
+      if (kini.length && !hanyaJudul) {
+        /* judul bagian jangan tertinggal sendirian di bawah halaman */
+        var bawa = [];
+        while (kini.length > 1 && kini[kini.length - 1].judul) bawa.unshift(kini.pop());
+        pages.push(bawa);
+        var pertama = bawa.length ? bawa[0] : null;
+        awal = pertama ? pertama.atas - pertama.mt : atas - mt;
+        if (!bawa.length) { awal = atas - mt; }
+        continue; /* ukur ulang di halaman baru (mungkin masih perlu dipecah) */
+      }
+    }
+    pages[pages.length - 1].push({ html: el.outerHTML, judul: judulKah(el), atas: atas, mt: mt });
+    i++;
+  }
   HALAMAN = pages.filter(function (x) { return x.length; }).map(function (x) { return x.map(function (y) { return y.html; }).join(""); });
   if (!HALAMAN.length) HALAMAN = [""];
   tampilHalaman(Math.min(HAL, HALAMAN.length - 1));
+}
+/* Halaman untuk dicetak / disimpan PDF = halaman pratinjau (tidak dibagi ulang oleh browser) */
+function isiCetak() {
+  if (!HALAMAN || !HALAMAN.length) return;
+  document.getElementById("cetak").innerHTML = HALAMAN.map(function (h) { return '<div class="paper">' + h + "</div>"; }).join("");
+  document.body.classList.add("cetak-hal");
 }
 function tampilHalaman(n) {
   HAL = Math.max(0, Math.min(HALAMAN.length - 1, n));
@@ -1820,7 +1966,7 @@ form.addEventListener("change", function (e) {
 form.addEventListener("click", function (e) {
   var btn = e.target.closest("[data-act]"); if (!btn) return;
   var a = btn.getAttribute("data-act"), i = +btn.getAttribute("data-i"), t;
-  if (a === "cetak") { if (bolehCetak()) window.print(); return; }
+  if (a === "cetak") { if (bolehCetak()) { isiCetak(); window.print(); } return; }
   if (a === "aiFoto") { aiFoto(); return; }
   if (a === "aiNaskah") { aiNaskah(); return; }
   if (a === "aiPosisi") { aiPosisi(); return; }
@@ -1852,7 +1998,7 @@ document.getElementById("mbar").addEventListener("click", function (e) {
   var b = e.target.closest("[data-mact]"); if (!b || b.disabled) return;
   var a = b.getAttribute("data-mact");
   if (a === "lihat") { document.body.classList.toggle("lihat"); renderForm(); potongHalaman(); window.scrollTo(0, 0); return; }
-  if (a === "cetak") { if (bolehCetak()) window.print(); else { document.body.classList.remove("lihat"); renderForm(); } return; }
+  if (a === "cetak") { if (bolehCetak()) { isiCetak(); window.print(); } else { document.body.classList.remove("lihat"); renderForm(); } return; }
   if (a === "step") { document.body.classList.remove("lihat"); S.step = +b.getAttribute("data-i"); simpan(); renderForm(); window.scrollTo(0, 0); }
 });
 document.getElementById("brandLogo").src = LOGO;
@@ -1865,7 +2011,7 @@ aturAdmin();
 tampilMasuk(!sudahMasuk());
 var selDok = document.getElementById("selDok"); selDok.value = S.dok || "laporan";
 selDok.onchange = function () { S.dok = selDok.value; simpan(); renderPaper(); };
-document.getElementById("btnPrint").onclick = function () { if (bolehCetak()) window.print(); };
+document.getElementById("btnPrint").onclick = function () { if (bolehCetak()) { isiCetak(); window.print(); } };
 document.getElementById("btnNew").onclick = function () { laporanBaru(true); };
 document.getElementById("btnArsip").onclick = bukaArsip;
 document.getElementById("arsipTutup").onclick = tutupArsip;
@@ -1880,14 +2026,15 @@ document.getElementById("arsip").addEventListener("click", function (e) {
   else hapusDariArsip(b.getAttribute("data-id"));
 });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !document.getElementById("arsip").hidden) tutupArsip(); });
-window.addEventListener("beforeprint", function () { if (!kurangRuj().length) tandaiSelesai(); });
+window.addEventListener("beforeprint", function () { isiCetak(); if (!kurangRuj().length) tandaiSelesai(); });
+window.addEventListener("afterprint", function () { document.body.classList.remove("cetak-hal"); document.getElementById("cetak").innerHTML = ""; });
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && adaIsi(S)) jadwalArsip(true); });
 
 /* Unduh Word: berkas MHTML (.doc) supaya logo dan foto ikut tertanam */
 document.getElementById("btnWord").onclick = function () {
   if (!bolehCetak()) return;
-  var css = "body{font:12pt/1.5 Arial,sans-serif}p{margin:0 0 6pt;text-align:justify}.ctr,.ctr p{text-align:center}.ph{color:#c00000}table{border-collapse:collapse}" +
-    "table.b td,table.b th{border:1px solid #000;padding:3pt 4pt;vertical-align:top;font-size:9.5pt;text-align:justify}table.b th{text-align:center;vertical-align:middle}table.kop{width:100%;border-bottom:3px double #000}table.kop td{text-align:center;vertical-align:middle}" +
+  var css = "body{font:12pt/150% Arial,sans-serif}p{margin:0;text-align:justify;line-height:150%}table.li td,table.hd td,table.kv td{line-height:150%}.ctr,.ctr p{text-align:center}.ph{color:#c00000}table{border-collapse:collapse}" +
+    "table.b td,table.b th{border:1px solid #000;padding:3pt 4pt;vertical-align:top;font-size:9.5pt;line-height:115%;text-align:justify}table.b th{text-align:center;vertical-align:middle}table.kop{width:100%;border-bottom:3px double #000}table.kop td{text-align:center;vertical-align:middle}" +
     "table.ttd{width:100%}table.ttd td{width:50%;text-align:center;vertical-align:top}table.foto{width:100%}table.foto td{width:50%;text-align:center;vertical-align:top;font-size:9pt;padding:4pt}.pb{display:none}" +
     "@page{size:21cm 29.7cm;margin:2cm 2cm 2.5cm 3cm}";
   var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>' + css + "</style></head><body>" + (function () { TTD_WORD = []; var x = buildPaper(true); TTD_WORD_TERAKHIR = TTD_WORD; TTD_WORD = null; return x; })() + "</body></html>";
