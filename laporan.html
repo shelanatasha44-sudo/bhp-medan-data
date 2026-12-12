@@ -393,12 +393,16 @@ try { localStorage.removeItem("bhp-claude-key"); } catch (e) {}
 var KEY_ADMIN = "bhp-admin";
 function sandiAdmin() { try { return sessionStorage.getItem(KEY_ADMIN) || ""; } catch (e) { return ""; } }
 function isAdmin() { return !!sandiAdmin(); }
+/* fetch gagal sebelum ada jawaban server: biasanya internet terputus. */
+function galatJaringan() { throw new Error(navigator.onLine === false ? "Perangkat sedang tidak terhubung ke internet. Periksa koneksi, lalu coba lagi." : "Tidak dapat menghubungi server. Periksa koneksi internet, lalu coba lagi."); }
 function kirimServer(isi) {
   if (location.protocol === "file:") return Promise.reject(new Error("Penyusunan otomatis hanya tersedia di versi online (bhp-medan-laporan.vercel.app)."));
   return fetch("/api/claude", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(isi) })
+    .catch(galatJaringan)
     .then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (r.status === 404) throw new Error("Layanan penyusunan otomatis tidak ditemukan di alamat ini. Gunakan versi online di Vercel.");
+        if (r.status === 413) throw new Error("Foto dan data terlalu besar untuk dikirim sekaligus. Kurangi jumlah foto atau pakai foto yang lebih kecil, lalu coba lagi.");
         if (r.status === 401) { try { sessionStorage.removeItem(KEY_ADMIN); } catch (e) {} throw new Error(j.galat || "Kata sandi admin salah."); }
         if (!r.ok) throw new Error(j.galat || ("Galat server " + r.status + "."));
         return j;
@@ -945,9 +949,11 @@ function jadwalArsip(segera) {
 }
 function apiArsip(isi) {
   return fetch("/api/laporan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(isi) })
+    .catch(galatJaringan)
     .then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (r.status === 404 && !j.galat) throw Object.assign(new Error("Arsip pusat tidak tersedia di alamat ini."), { belumAktif: true });
+        if (r.status === 413 && !j.galat) throw Object.assign(new Error("laporan terlalu besar (terlalu banyak foto). Laporan tetap tersimpan di perangkat ini."), { status: 413 });
         if (!r.ok) throw Object.assign(new Error(j.galat || ("Galat server " + r.status + ".")), { status: r.status, belumAktif: !!j.belumAktif });
         return j;
       });
