@@ -189,6 +189,7 @@ textarea.tall { min-height: 170px; }
   .topbar .in { padding: 8px 12px; gap: 8px; flex-wrap: nowrap; }
   .brand { gap: 10px; } .brand img { width: 34px; height: 37px; }
   .topbar .t1, .topbar .t3 { display: none; } .topbar .t2 { font-size: 17px; white-space: nowrap; }
+  @media (max-width: 480px) { .topbar .t2 { font-size: 0; } .topbar .t2::after { content: "BHP Medan"; font-size: 17px; } }
   .actions { gap: 6px; flex-wrap: nowrap; } .actions button { padding: 6px 10px; font-size: 12.5px; }
   .status, #btnNew { display: none; } .brand { min-width: 0; flex: 1; } .brand > div { min-width: 0; } .topbar .t2 { overflow: hidden; text-overflow: ellipsis; }
   /* satu layar: isi ATAU pratinjau, tidak bertumpuk ke bawah */
@@ -1344,7 +1345,7 @@ function renderForm() {
   h += '<div class="card"><h2>2. Waktu dan Surat Tugas</h2>' +
     (dariST ? '<div class="ringkas"><b>Surat Tugas</b> ' + esc(S.stNomor) + " tanggal " + esc(tgl(S.stTanggal)) + "<br><b>Kegiatan</b> " + esc(waktuTxt(", ")) + "<br><b>Wilayah</b> " + esc(S.wilayah || "—") + "</div>" + lipat("waktu", "Ubah tanggal, wilayah, atau nomor", isiWaktu, false)
       : '<p class="hint">Terisi otomatis setelah Surat Tugas diunggah.</p>' + lipat("waktu", "Isi manual tanggal & Surat Tugas", isiWaktu, !!(rst && rst.nama && !rst.terbaca))) +
-    '<p class="hint">DIPA otomatis: <b>' + esc(dipa().nomor || "belum tercatat untuk tahun ini") + "</b>" + (dipa().tanggal ? " tanggal " + esc(tgl(dipa().tanggal)) : "") + ". Diubah sekali setahun di templates/naskah.js.</p></div>";
+    '<p class="hint">DIPA otomatis: <b>' + esc(dipa().nomor || "belum tercatat untuk tahun ini") + "</b>" + (dipa().tanggal ? " tanggal " + esc(tgl(dipa().tanggal)) : "") + ".</p></div>";
 
   var hTim = "";
   S.tim.forEach(function (_, i) {
